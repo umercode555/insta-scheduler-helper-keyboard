@@ -13,7 +13,7 @@ class Store {
     for(int i=0;i<count(c);i++) if(!done(c,i)){ go(c,i); return; } }
   static File img(Context c,int i){ return new File(c.getFilesDir(),(i+1)+".jpg"); }
   static String status(Context c){ int n=count(c),d=0; for(int i=0;i<n;i++) if(done(c,i)) d++;
-    return n==0?"No posts. Sync first.":"Post "+(at(c)+1)+"/"+n+(done(c,at(c))?"  ✓ DONE":"")+"   ("+d+" done)"; }
+    return n==0?"No posts. Sync first.":"Post "+(at(c)+1)+"/"+n+(done(c,at(c))?"  ·  Posted":"")+"  ·  "+d+" posted"; }
   static Bitmap thumb(Context c,int i){ BitmapFactory.Options o=new BitmapFactory.Options(); o.inSampleSize=4;
     return BitmapFactory.decodeFile(img(c,i).getPath(),o); }
   static void share(Context c){

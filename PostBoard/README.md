@@ -13,6 +13,6 @@ Copy Project URL and anon key. Keep anon key private.
 Upload ALL files (including .github) to GitHub repo. Actions > APK > download PostBoard artifact.
 
 ## Use
-1. Laptop: open web/index.html. Images, captions, Upload. Copy sync link.
+1. Laptop: open web/index.html. Images, Copy caption request, paste captions, Upload. Copy sync link.
 2. Phone: paste link, Sync. Enable keyboard.
 3. Share post. Tap caption field, switch keyboard, Paste caption. Add music, publish. Done.

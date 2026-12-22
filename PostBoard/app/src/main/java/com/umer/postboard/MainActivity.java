@@ -4,18 +4,19 @@ import org.json.*; import java.io.*; import java.net.*; import java.nio.file.*;
 public class MainActivity extends Activity {
   TextView status; EditText link; BaseAdapter grid;
   public void onCreate(Bundle s){ super.onCreate(s);
-    LinearLayout v=new LinearLayout(this); v.setOrientation(1); v.setPadding(20,60,20,20);
-    link=new EditText(this); link.setHint("Paste sync link"); link.setSingleLine(); link.setText(Store.p(this).getString("link","")); v.addView(link);
+    LinearLayout v=new LinearLayout(this); v.setOrientation(1); v.setPadding(Ui.dp(this,16),Ui.dp(this,36),Ui.dp(this,16),0); v.setBackgroundColor(Ui.BG); getWindow().setStatusBarColor(Ui.BG); getWindow().setNavigationBarColor(Ui.BG);
+    v.addView(Ui.text(this,"PostBoard",26,Ui.TEXT));
+    link=new EditText(this); link.setHint("Paste sync link"); link.setSingleLine(); link.setTextColor(Ui.TEXT); link.setHintTextColor(Ui.MUTED); link.setTextSize(14); link.setBackground(Ui.box(this,Ui.CARD,Ui.LINE)); link.setPadding(Ui.dp(this,12),Ui.dp(this,12),Ui.dp(this,12),Ui.dp(this,12)); link.setText(Store.p(this).getString("link","")); v.addView(link);
     btn(v,"Sync",this::sync);
-    btn(v,"1. Enable keyboard",()->startActivity(new Intent("android.settings.INPUT_METHOD_SETTINGS")));
-    status=new TextView(this); status.setTextSize(18); v.addView(status);
+    btn(v,"Keyboard settings",()->startActivity(new Intent("android.settings.INPUT_METHOD_SETTINGS")));
+    status=Ui.text(this,"",16,Ui.TEXT); v.addView(status);
     btn(v,"Share current post to Instagram",()->{
-      if(Store.done(this,Store.at(this))) new AlertDialog.Builder(this).setMessage("Already done. Post again?").setPositiveButton("Yes",(d,w)->Store.share(this)).setNegativeButton("No",null).show();
+      if(Store.done(this,Store.at(this))) new AlertDialog.Builder(this).setMessage("Already posted. Share again?").setPositiveButton("Yes",(d,w)->Store.share(this)).setNegativeButton("No",null).show();
       else Store.share(this); });
     btn(v,"Jump to next pending",()->{ Store.next(this); refresh(); });
-    TextView h=new TextView(this); h.setText("Grid preview (newest first). Tap: select. Hold: done/undo."); v.addView(h);
+    TextView h=Ui.text(this,"Grid preview, newest first. Tap to select, hold to mark.",12,Ui.MUTED); v.addView(h);
     GridView g=new GridView(this); g.setNumColumns(3); g.setHorizontalSpacing(3); g.setVerticalSpacing(3);
-    int w=(getResources().getDisplayMetrics().widthPixels-46)/3;
+    int w=(getResources().getDisplayMetrics().widthPixels-Ui.dp(this,32)-6)/3;
     grid=new BaseAdapter(){
       public int getCount(){ return Store.count(MainActivity.this); }
       public Object getItem(int i){ return i; }
@@ -24,14 +25,14 @@ public class MainActivity extends Activity {
         ImageView m=old==null?new ImageView(MainActivity.this):(ImageView)old;
         m.setLayoutParams(new AbsListView.LayoutParams(w,w*4/3)); m.setScaleType(ImageView.ScaleType.CENTER_CROP);
         m.setImageBitmap(Store.thumb(MainActivity.this,i)); m.setAlpha(Store.done(MainActivity.this,i)?0.35f:1f);
-        m.setPadding(6,6,6,6); m.setBackgroundColor(i==Store.at(MainActivity.this)?0xff3897f0:0); return m; }
+        m.setPadding(6,6,6,6); m.setBackgroundColor(i==Store.at(MainActivity.this)?Ui.ACCENT:0); return m; }
     };
     g.setAdapter(grid);
     g.setOnItemClickListener((a,x,pos,id)->{ Store.go(this,grid.getCount()-1-pos); refresh(); });
     g.setOnItemLongClickListener((a,x,pos,id)->{ int i=grid.getCount()-1-pos; Store.mark(this,i,!Store.done(this,i)); refresh(); return true; });
     v.addView(g); setContentView(v);
   }
-  void btn(LinearLayout v,String t,Runnable r){ Button b=new Button(this); b.setText(t); b.setOnClickListener(x->r.run()); v.addView(b); }
+  void btn(LinearLayout v,String t,Runnable r){ Button b=Ui.button(this,t,t.startsWith("Share")); b.setOnClickListener(x->r.run()); Ui.gap(b,v,-1,-2,0); }
   void refresh(){ status.setText(Store.status(this)); grid.notifyDataSetChanged(); }
   public void onResume(){ super.onResume(); refresh(); }
   byte[] get(String u) throws Exception { HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection(); c.setConnectTimeout(20000); c.setReadTimeout(30000);
