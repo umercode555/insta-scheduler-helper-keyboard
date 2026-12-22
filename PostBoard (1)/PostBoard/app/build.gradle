@@ -1,7 +1,0 @@
-plugins { id 'com.android.application' }
-android {
-  namespace 'com.umer.postboard'
-  compileSdk 34
-  defaultConfig { applicationId 'com.umer.postboard'; minSdk 26; targetSdk 34; versionCode 1; versionName '1.0' }
-  signingConfigs { debug { storeFile file('debug.keystore'); storePassword 'android'; keyAlias 'key'; keyPassword 'android' } }
-}
