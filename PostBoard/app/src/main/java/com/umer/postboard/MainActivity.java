@@ -10,6 +10,13 @@ public class MainActivity extends Activity {
     btn(v,"Sync",this::sync);
     btn(v,"Keyboard settings",()->startActivity(new Intent("android.settings.INPUT_METHOD_SETTINGS")));
     btn(v,"Bubble and auto caption settings",()->startActivity(new Intent("android.settings.ACCESSIBILITY_SETTINGS")));
+    EditText per=new EditText(this); per.setInputType(2); per.setHint("Posts per day"); per.setText(String.valueOf(Store.p(this).getInt("per",3))); per.setTextColor(Ui.TEXT); v.addView(per);
+    btn(v,"Set schedule start date",()->{ java.util.Calendar k=java.util.Calendar.getInstance();
+      new DatePickerDialog(this,(d,y,mo,day)->{ java.util.Calendar x=java.util.Calendar.getInstance(); x.set(y,mo,day,12,0);
+        int n=3; try { n=Math.max(1,Integer.parseInt(per.getText().toString())); } catch(Exception e){}
+        Store.p(this).edit().putLong("start",x.getTimeInMillis()).putInt("per",n).putInt("base",Store.complete(this)).apply(); refresh(); },k.get(1),k.get(2),k.get(5)).show(); });
+    btn(v,"Error log",()->{ String l=Store.p(this).getString("log","Empty");
+      new AlertDialog.Builder(this).setTitle("Error log").setMessage(l).setPositiveButton("Copy",(d,w)->((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("log",l))).setNegativeButton("Close",null).show(); });
     status=Ui.text(this,"",16,Ui.TEXT); v.addView(status);
     btn(v,"Share current post to Instagram",()->{
       if(Store.done(this,Store.at(this))) new AlertDialog.Builder(this).setMessage("Already posted. Share again?").setPositiveButton("Yes",(d,w)->Store.share(this)).setNegativeButton("No",null).show();
@@ -34,7 +41,7 @@ public class MainActivity extends Activity {
     v.addView(g); setContentView(v);
   }
   void btn(LinearLayout v,String t,Runnable r){ Button b=Ui.button(this,t,t.startsWith("Share")); b.setOnClickListener(x->r.run()); Ui.gap(b,v,-1,-2,0); }
-  void refresh(){ status.setText(Store.status(this)); grid.notifyDataSetChanged(); }
+  void refresh(){ status.setText(Store.status(this)+"\n"+Store.plan(this)); grid.notifyDataSetChanged(); }
   public void onResume(){ super.onResume(); refresh(); }
   byte[] get(String u) throws Exception { HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection(); c.setConnectTimeout(20000); c.setReadTimeout(30000);
     if(c.getResponseCode()!=200) throw new IOException("HTTP "+c.getResponseCode());
