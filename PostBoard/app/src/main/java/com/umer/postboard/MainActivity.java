@@ -9,6 +9,7 @@ public class MainActivity extends Activity {
     link=new EditText(this); link.setHint("Paste sync link"); link.setSingleLine(); link.setTextColor(Ui.TEXT); link.setHintTextColor(Ui.MUTED); link.setTextSize(14); link.setBackground(Ui.box(this,Ui.CARD,Ui.LINE)); link.setPadding(Ui.dp(this,12),Ui.dp(this,12),Ui.dp(this,12),Ui.dp(this,12)); link.setText(Store.p(this).getString("link","")); v.addView(link);
     btn(v,"Sync",this::sync);
     btn(v,"Keyboard settings",()->startActivity(new Intent("android.settings.INPUT_METHOD_SETTINGS")));
+    btn(v,"Bubble and auto caption settings",()->startActivity(new Intent("android.settings.ACCESSIBILITY_SETTINGS")));
     status=Ui.text(this,"",16,Ui.TEXT); v.addView(status);
     btn(v,"Share current post to Instagram",()->{
       if(Store.done(this,Store.at(this))) new AlertDialog.Builder(this).setMessage("Already posted. Share again?").setPositiveButton("Yes",(d,w)->Store.share(this)).setNegativeButton("No",null).show();
