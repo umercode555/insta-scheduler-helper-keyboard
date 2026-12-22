@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PostBoard</title>
+<style>:root{color-scheme:dark}body{background:#0e0f12;color:#eceef2;font:15px/1.5 system-ui;max-width:760px;margin:auto;padding:32px 20px}
+section{background:#17191e;border:1px solid #2a2d35;border-radius:14px;padding:20px;margin:14px 0}h1{font-size:26px}h2{font-size:15px;margin:0 0 10px}
+input,textarea{width:100%;box-sizing:border-box;background:#0e0f12;color:inherit;border:1px solid #2a2d35;border-radius:10px;padding:11px;margin:5px 0;font:inherit}
+button{background:#17191e;color:inherit;border:1px solid #2a2d35;border-radius:10px;padding:11px 18px;margin:5px 0;font:inherit;cursor:pointer;transition:.2s}button:hover{border-color:#8ab4f8}
+#go{background:#8ab4f8;color:#0e0f12;width:100%}button:disabled{opacity:.5}:focus-visible{outline:2px solid #8ab4f8}p,small{color:#9298a5}
+#list div{display:flex;gap:12px;padding:10px 0;border-top:1px solid #2a2d35}#list img{width:54px;height:72px;object-fit:cover;border-radius:6px}#list span{min-width:0;overflow-wrap:anywhere}</style>
+<h1>PostBoard</h1>
+<section><h2>Connection</h2><input id="u" placeholder="Supabase project URL"><input id="k" placeholder="Supabase anon key"></section>
+<section><h2>1. Images (any file names)</h2><input id="f" type="file" accept="image/*" multiple><p id="ic"></p></section>
+<section><h2>2. Captions</h2><button id="cp">Copy caption request</button><textarea id="t" rows="10" placeholder="### file-name&#10;caption"></textarea><p id="cc"></p></section>
+<section><h2>3. Check and upload</h2><div id="list"></div><button id="go">Upload</button><p id="s"></p></section>
+<script>
+const $=i=>document.getElementById(i);let files=[],caps=[],ok=false;
+const load=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const base=n=>n.replace(/\.(jpe?g|png|webp)$/i,''),key=n=>base(n.trim().replace(/[`*]/g,'')).toLowerCase().replace(/[^a-z0-9]/g,'');
+for(const i of['u','k','t']){$(i).value=load(i);$(i).oninput=()=>{save(i,$(i).value);if(i=='t')parse()}}
+$('f').onchange=()=>{files=[...$('f').files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+const seen={},d=[];for(const f of files){const p=base(f.name).replace(/^pair-\d+_/i,'').replace(/_\d+$/,'');if(seen[p])d.push(f.name);seen[p]=1}
+$('ic').textContent=files.length+' images detected.'+(d.length?' Possible repeat comparisons: '+d.join(', '):'');parse()};
+function parse(){const p=$('t').value.split(/^[ \t]*###[ \t]*(.+?)[ \t]*$/m),m=new Map,dup=[];
+for(let i=1;i<p.length;i+=2){const k=key(p[i]);if(m.has(k))dup.push(p[i]);m.set(k,p[i+1].trim())}
+caps=files.map(f=>m.get(key(f.name))||'');const miss=caps.filter(c=>!c).length,names=new Set(files.map(f=>key(f.name))),extra=[...m.keys()].filter(k=>!names.has(k)).length;
+ok=files.length>0&&!miss&&!dup.length&&!extra&&names.size==files.length;
+$('cc').textContent=`${files.length-miss} of ${files.length} matched. Missing ${miss}, unknown ${extra}, duplicate ${dup.length}.`+(names.size<files.length?' Two images share a name.':'');
+$('list').replaceChildren(...files.map((f,i)=>{const r=document.createElement('div'),g=new Image,x=document.createElement('span'),n=document.createElement('small');f.url||=URL.createObjectURL(f);g.src=f.url;g.loading='lazy';n.textContent=f.name;x.append(n,document.createElement('br'),caps[i]||'No caption yet');r.append(g,x);return r}))}
+$('cp').onclick=async()=>{if(!files.length)return $('cc').textContent='Choose images first.';
+await navigator.clipboard.writeText('Write one Instagram caption for each file below. Base it on the watch names in the file name. Do not invent prices or specs. Reply only in this format, keeping each file name exactly:\n### file-name\ncaption\n\nFiles:\n'+files.map(f=>base(f.name)).join('\n'));$('cp').textContent='Copied'};
+const jpg=async f=>{const b=await createImageBitmap(f),r=Math.min(1,1080/b.width),c=document.createElement('canvas');c.width=b.width*r;c.height=b.height*r;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return new Promise(o=>c.toBlob(o,'image/jpeg',.92))};
+$('go').onclick=async()=>{parse();if(!ok)return $('s').textContent='Fix unmatched images or captions first.';
+const url=$('u').value.trim().replace(/\/(rest\/v1)?\/?$/,''),k=$('k').value.trim();
+const sig=files.map(f=>f.name+f.size).join();let id=load('id');if(load('sig')!==sig||!id){id=crypto.randomUUID();save('id',id);save('sig',sig)}
+const put=async(n,body,type)=>{const r=await fetch(`${url}/storage/v1/object/ig/${id}/${n}`,{method:'POST',headers:{apikey:k,Authorization:'Bearer '+k,'x-upsert':'true','Content-Type':type},body});if(!r.ok)throw Error(await r.text())};
+$('go').disabled=true;try{for(let i=0;i<files.length;i++){$('s').textContent=`Uploading ${i+1} of ${files.length}`;await put(i+1+'.jpg',await jpg(files[i]),'image/jpeg')}
+await put('manifest.json',JSON.stringify({id,posts:caps}),'application/json');$('s').textContent=`Done. Sync link: ${url}/storage/v1/object/public/ig/${id}/manifest.json`}
+catch(e){$('s').textContent='Error: '+e.message+' Press Upload again.'}$('go').disabled=false};
+</script>
